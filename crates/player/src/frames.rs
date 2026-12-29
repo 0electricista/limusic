@@ -297,9 +297,19 @@ impl Out {
                 continue;
             }
             let Some(mpv) = s.decks.mpv(deck) else { continue };
-            let mut init = sys::mpv_opengl_init_params {
-                get_proc_address: Some(gl_proc),
-                get_proc_address_ctx: std::ptr::null_mut(),
+            // libmpv 1 (mpv 0.34.x, e.g. Ubuntu 22.04) reads a trailing `extra_exts` pointer
+            // after `get_proc_address_ctx`; libmpv 2 ignores anything past `inner`.
+            #[repr(C)]
+            struct OpenGlInitCompat {
+                inner: sys::mpv_opengl_init_params,
+                extra_exts: *const c_char,
+            }
+            let mut init = OpenGlInitCompat {
+                inner: sys::mpv_opengl_init_params {
+                    get_proc_address: Some(gl_proc),
+                    get_proc_address_ctx: std::ptr::null_mut(),
+                },
+                extra_exts: std::ptr::null(),
             };
             let mut params = Vec::with_capacity(4);
             if self.gl.is_some() {

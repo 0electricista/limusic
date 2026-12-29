@@ -207,7 +207,8 @@ pub(crate) fn entries(decks: &Decks, slots: Slots) -> String {
     }
     let level = format!(
         "{start},asetnsamples=n=64:p=0,{PREAMP}=volume=0:eval=frame:precision=double,\
-         asetnsamples=n=1024:p=0,alimiter=limit=1:level=disabled:latency=1"
+         asetnsamples=n=1024:p=0,{}",
+        crate::alimiter_filter()
     );
     format!("{},{}", entry("eq", bands), entry("eqlevel", level))
 }

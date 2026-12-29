@@ -1337,10 +1337,8 @@ fn apply_filters(decks: &Decks, deck: usize, af: &AudioFilters) -> Result<(), Er
         }
         if af.reverb.wet == 0 {
             // A silent wet path needs no room DSP; retain dry gain and peak protection.
-            let graph = format!(
-                "volume={},alimiter=limit=1:level=disabled:latency=1",
-                f64::from(af.reverb.dry) / 100.0
-            );
+            let graph =
+                format!("volume={},{}", f64::from(af.reverb.dry) / 100.0, alimiter_filter());
             chain.push_str(&format!("@reverb:lavfi=graph=%{}%{graph}:o=%9%threads=1", graph.len()));
         } else {
             let path = ensure_reverb_asset(decks, af.reverb.preset)?;
@@ -1415,9 +1413,26 @@ fn choose_afir_normalization(
     Ok("gtype=none")
 }
 
+/// `alimiter`'s `latency=1` option was added in FFmpeg 5.0; FFmpeg 4.4 (Ubuntu 22.04) rejects it.
+/// Probe once per process without counting as a per-update filter probe.
+pub(crate) fn alimiter_filter() -> &'static str {
+    static FILTER: OnceLock<&'static str> = OnceLock::new();
+    FILTER.get_or_init(|| {
+        if probe_lavfi("lavfi=[alimiter=limit=1:level=disabled:latency=1]").is_ok() {
+            "alimiter=limit=1:level=disabled:latency=1"
+        } else {
+            "alimiter=limit=1:level=disabled"
+        }
+    })
+}
+
 fn validate_lavfi(chain: &str) -> Result<(), libmpv2::Error> {
     #[cfg(test)]
     FILTER_PROBES.set(FILTER_PROBES.get() + 1);
+    probe_lavfi(chain)
+}
+
+fn probe_lavfi(chain: &str) -> Result<(), libmpv2::Error> {
     let probe = Mpv::new()?;
     probe.set_property("ao", "null")?;
     probe.set_property("vid", "no")?;
@@ -1478,8 +1493,10 @@ fn reverb_filter(
          [src][ir]afir=dry=1:wet=1:irfmt=input:irgain=1:{normalization}:minp=1024:maxp=8192,\
          lowpass=f={},adelay={}:all=1[wet];\
          [dry][wet]amix=inputs=2:weights='{dry} {wet}':normalize=0,\
-         alimiter=limit=1:level=disabled:latency=1{timing}[out]",
-        reverb.damping, pre_delay
+         {}{timing}[out]",
+        reverb.damping,
+        pre_delay,
+        alimiter_filter()
     );
     // Length quoting protects mpv's parser from delimiters inside the lavfi graph.
     // 1024-sample initial blocks (~21 ms at 48 kHz) trade buffering for less CPU work.
@@ -1523,9 +1540,7 @@ fn lavfi_stretch(speed: f64, semitones: i32) -> String {
 fn af_chain(gain_db: Option<f64>, semitones: i32, speed: f64) -> String {
     let mut chain = Vec::new();
     match gain_db {
-        Some(g) if g > 0.0 => {
-            chain.push(format!("lavfi=[volume={g}dB,alimiter=limit=1:level=disabled:latency=1]"))
-        }
+        Some(g) if g > 0.0 => chain.push(format!("lavfi=[volume={g}dB,{}]", alimiter_filter())),
         Some(g) => chain.push(format!("lavfi=[volume={g}dB]")),
         None => {}
     }
@@ -2453,7 +2468,7 @@ mod tests {
         assert_eq!(af_chain(Some(-3.5), 0, 1.0), "lavfi=[volume=-3.5dB]");
         assert_eq!(
             af_chain(Some(4.0), 0, 1.0),
-            "lavfi=[volume=4dB,alimiter=limit=1:level=disabled:latency=1]"
+            format!("lavfi=[volume=4dB,{}]", super::alimiter_filter())
         );
         assert!(af_chain(None, 12, 1.0).ends_with("pitch-scale=2"));
         let chain = af_chain(Some(-6.0), -12, 1.0);

@@ -2,7 +2,11 @@
 
 <img src="./assets/docs/limusic-github-image.png" alt="Limusic Banner" width="100%">
 
-# Limusic
+# Limusic (Ubuntu 22.04 Fork)
+
+> **Ubuntu 22.04 compatible fork of [SimoHypers/limusic](https://github.com/SimoHypers/limusic)** (based on **v2.0.1**, commit [`24be2c2`](https://github.com/SimoHypers/limusic/commit/24be2c27201af53db449f5ab83a5c3ff44528b68)).
+>
+> This is the exact same Limusic application, adapted so it now runs natively on **Ubuntu 22.04** (`glibc 2.35`, `libmpv1` / mpv `0.34.1`, `FFmpeg 4.4`, `WebKitGTK 4.1`), while keeping compatibility with Ubuntu 24.04+ / `libmpv2`. Prebuilt `.deb` and `.AppImage` binaries for Ubuntu 22.04 are available in [Releases](https://github.com/0electricista/limusic/releases/latest).
 
 **A native desktop YouTube Music client. Rust and GPUI, ad-free, no Electron.**
 
@@ -137,18 +141,23 @@ Discord.
 <h2 align="center">Download & Install</h2>
 
 <p align="center">
+  <a href="https://github.com/0electricista/limusic/releases/latest">
+    <img src="https://img.shields.io/badge/Ubuntu_22.04_Releases-E95420?style=for-the-badge&logo=ubuntu&logoColor=white" height="40">
+  </a>
   <a href="https://github.com/SimoHypers/limusic/releases/latest">
-    <img src="https://img.shields.io/badge/GitHub_Releases-100000?style=for-the-badge&logo=github&logoColor=white" height="40">
+    <img src="https://img.shields.io/badge/Upstream_Releases-100000?style=for-the-badge&logo=github&logoColor=white" height="40">
   </a>
 </p>
 
 | Platform | File | Notes |
 |---|---|---|
-| Windows | `-setup.exe` | Self-updating |
-| Linux | `.AppImage` | Self-updating. Needs glibc 2.39+ (Ubuntu 24.04+, Debian 13+, Fedora 40+), libmpv 2 and WebKitGTK 4.1 from your distribution; without libmpv it says which package to install |
-| Linux (Ubuntu/Debian) | `.deb` | No self-update. Needs Ubuntu 24.04+ / Debian 13+; apt pulls the rest in for you |
-| Linux (Fedora) | `.rpm` | No self-update. Needs Fedora 40+; dnf pulls the rest in for you |
-| macOS 15+ (Apple Silicon) | `.dmg` | Self-updating. Unsigned, so the first launch needs `xattr -dr com.apple.quarantine /Applications/Limusic.app` |
+| Linux (Ubuntu 22.04, this fork) | `.deb` | Needs Ubuntu 22.04+ (`glibc 2.35+`); apt pulls `libmpv1` and `libwebkit2gtk-4.1-0` automatically |
+| Linux (Ubuntu 22.04, this fork) | `.AppImage` | Needs `glibc 2.35+`, `libmpv1`, and `libwebkit2gtk-4.1-0` (`sudo apt install libmpv1 libwebkit2gtk-4.1-0`) |
+| Windows | `-setup.exe` | Upstream release. Self-updating |
+| Linux (Ubuntu 24.04+ / upstream) | `.AppImage` | Upstream release. Needs glibc 2.39+ (Ubuntu 24.04+, Debian 13+, Fedora 40+), libmpv 2 and WebKitGTK 4.1 |
+| Linux (Ubuntu 24.04+ / upstream) | `.deb` | Upstream release. No self-update. Needs Ubuntu 24.04+ / Debian 13+; apt pulls the rest in for you |
+| Linux (Fedora / upstream) | `.rpm` | Upstream release. No self-update. Needs Fedora 40+; dnf pulls the rest in for you |
+| macOS 15+ (Apple Silicon / upstream) | `.dmg` | Upstream release. Self-updating. Unsigned, so the first launch needs `xattr -dr com.apple.quarantine /Applications/Limusic.app` |
 | macOS (Intel) | none | Build from source, see [native/README.md](native/README.md#macos-apple-silicon). Untested |
 
 Community-maintained repositories, packaged and updated by their maintainers rather than by this project:

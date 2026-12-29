@@ -196,3 +196,5 @@ souvlaki = { path = "vendor/souvlaki" }
 # installed font at each start, and again for each weight and style, 2 to 3 s when nothing had read
 # them lately. Also an emoji in Medium text takes the emoji font at once. Marked `LIMUSIC`.
 cosmic-text = { path = "vendor/cosmic-text" }
+# Accept libmpv 1 (mpv 0.34.x, API 1.109 on Ubuntu 22.04) alongside libmpv 2. Marked `LIMUSIC`.
+libmpv2 = { path = "vendor/libmpv2" }

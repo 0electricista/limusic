@@ -56,3 +56,5 @@ opt-level = 3
 # The media controls with our edits (native/Cargo.toml says which): the engine calls what they add.
 [patch.crates-io]
 souvlaki = { path = "native/vendor/souvlaki" }
+# Accept libmpv 1 (mpv 0.34.x, API 1.109 on Ubuntu 22.04) alongside libmpv 2.
+libmpv2 = { path = "native/vendor/libmpv2" }

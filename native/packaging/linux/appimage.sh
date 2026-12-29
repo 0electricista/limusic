@@ -30,11 +30,13 @@ install -m 755 "$BIN/limusic-native" "$BIN/limusic-login" "$app/usr/bin/"
 # is missing (D121). The newest glibc symbol version the binary asks for is what the system needs.
 glibc="$(grep -aoE 'GLIBC_2\.[0-9]+(\.[0-9]+)?' "$BIN/limusic-native" | cut -d_ -f2 | sort -Vu | tail -n 1)"
 [ -n "$glibc" ] || { echo "no glibc version found in limusic-native" >&2; exit 1; }
-sed "s/@GLIBC@/$glibc/" "$HERE/AppRun" > "$app/AppRun"
+mpv_soname="$(readelf -d "$BIN/limusic-native" 2>/dev/null | sed -n 's/.*Shared library: \[\(libmpv\.so\.[0-9]\+\)\].*/\1/p' | head -n 1)"
+[ -n "$mpv_soname" ] || mpv_soname="libmpv.so.2"
+sed -e "s/@GLIBC@/$glibc/" -e "s/@MPV_SONAME@/$mpv_soname/" "$HERE/AppRun" > "$app/AppRun"
 chmod 755 "$app/AppRun"
 # For AppRun's second try, on a system whose mpv is Homebrew's: a link, dangling anywhere else.
 mkdir -p "$app/usr/lib/homebrew"
-ln -s /home/linuxbrew/.linuxbrew/lib/libmpv.so.2 "$app/usr/lib/homebrew/"
+ln -s "/home/linuxbrew/.linuxbrew/lib/$mpv_soname" "$app/usr/lib/homebrew/"
 cp "$HERE/limusic-native.desktop" "$app/"
 cp "$HERE/../../../assets/icons/128x128@2x.png" "$app/limusic-native.png"
 ln -s limusic-native.png "$app/.DirIcon"

@@ -5,6 +5,7 @@
 # needs in place of the marker below.
 NAME="Limusic"
 NEED_GLIBC=@GLIBC@
+MPV_SONAME=@MPV_SONAME@
 HERE="${APPDIR:-$(dirname "$(readlink -f "$0")")}"
 BIN="$HERE/usr/bin/limusic-native"
 
@@ -23,7 +24,7 @@ start "$@"
 # A system without a package manager of its own has mpv from Homebrew, where the loader does not
 # look. This folder links to that libmpv alone: it finds its own libraries, the rest stay the
 # system's (#1044).
-if [ "$status" = 127 ] && [ -e "$HERE/usr/lib/homebrew/libmpv.so.2" ]; then
+if [ "$status" = 127 ] && [ -e "$HERE/usr/lib/homebrew/$MPV_SONAME" ]; then
   export LD_LIBRARY_PATH="$HERE/usr/lib/homebrew${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   start "$@"
 fi
@@ -43,8 +44,9 @@ out="$("$BIN" --self-check 2>&1)"
 package() {
   case "$1:$2" in
     apt:libmpv.so.2 | zypper:libmpv.so.2) echo libmpv2 ;;
-    dnf:libmpv.so.2) echo mpv-libs ;;
-    pacman:libmpv.so.2 | brew:libmpv.so.2) echo mpv ;;
+    apt:libmpv.so.1 | zypper:libmpv.so.1) echo libmpv1 ;;
+    dnf:libmpv.so.2 | dnf:libmpv.so.1) echo mpv-libs ;;
+    pacman:libmpv.so.2 | brew:libmpv.so.2 | pacman:libmpv.so.1 | brew:libmpv.so.1) echo mpv ;;
     # Arch moved to OpenSSL 4 and keeps 3 as its own package.
     pacman:libssl.so.3 | pacman:libcrypto.so.3) echo openssl-3 ;;
     apt:libxkbcommon-x11.so.0 | zypper:libxkbcommon-x11.so.0) echo libxkbcommon-x11-0 ;;

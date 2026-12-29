@@ -77,8 +77,14 @@ EOF
 dpkg-deb --root-owner-group -Zxz --build "$root" "$OUT/limusic-native-x86_64.deb" >/dev/null
 rm -r "$root/DEBIAN"
 
-# .rpm. Requires come from the ELF files (libmpv.so.2()(64bit), libc.so.6(GLIBC_2.39)(64bit), ...).
+# .rpm. Requires come from the ELF files (libmpv.so.2()(64bit) or libmpv.so.1()(64bit), ...).
 # The binaries are already stripped: no debuginfo package, no build-id links, no brp scripts.
+mpv_soname="$(readelf -d "$BIN/limusic-native" 2>/dev/null | sed -n 's/.*Shared library: \[\(libmpv\.so\.[0-9]\+\)\].*/\1/p' | head -n 1)"
+[ -n "$mpv_soname" ] || mpv_soname="libmpv.so.2"
+mpv_deb_pkg="libmpv${mpv_soname##*.}"
+
+built_rpm=0
+if command -v rpmbuild >/dev/null 2>&1; then
 cat > "$work/limusic.spec" <<EOF
 Name: limusic
 Version: $PV
@@ -110,6 +116,10 @@ cp -a "$root/." "%{buildroot}/"
 EOF
 rpmbuild --quiet -bb --target x86_64 --define "_topdir $work/rpm" "$work/limusic.spec"
 mv "$work"/rpm/RPMS/x86_64/limusic-*.rpm "$OUT/limusic-native-x86_64.rpm"
+built_rpm=1
+else
+  echo "rpmbuild not installed; skipping .rpm (built .deb only)" >&2
+fi
 
 # One entry in the app menu, not two.
 grep -x NoDisplay=true "$root/usr/share/applications/limusic-native.desktop" >/dev/null \
@@ -121,10 +131,14 @@ grep -x NoDisplay=true "$root/usr/share/applications/limusic-native.desktop" >/d
 # What a user installs: each holds the app where the launcher points, and asks for libmpv.
 dpkg-deb -c "$OUT/limusic-native-x86_64.deb" | grep -E ' \./usr/lib/limusic-native/limusic-native$' >/dev/null \
   || { echo "the .deb holds no usr/lib/limusic-native/limusic-native" >&2; exit 1; }
-dpkg-deb -f "$OUT/limusic-native-x86_64.deb" Depends | grep libmpv2 >/dev/null \
-  || { echo "the .deb does not depend on libmpv2" >&2; exit 1; }
-rpm -qlp "$OUT/limusic-native-x86_64.rpm" | grep -x /usr/lib/limusic-native/limusic-native >/dev/null \
-  || { echo "the .rpm holds no /usr/lib/limusic-native/limusic-native" >&2; exit 1; }
-rpm -qRp "$OUT/limusic-native-x86_64.rpm" | grep -x "libmpv.so.2()(64bit)" >/dev/null \
-  || { echo "the .rpm does not require libmpv.so.2" >&2; exit 1; }
-ls -l "$OUT"/limusic-native-x86_64.{deb,rpm}
+dpkg-deb -f "$OUT/limusic-native-x86_64.deb" Depends | grep "$mpv_deb_pkg" >/dev/null \
+  || { echo "the .deb does not depend on $mpv_deb_pkg" >&2; exit 1; }
+if [ "$built_rpm" = 1 ]; then
+  rpm -qlp "$OUT/limusic-native-x86_64.rpm" | grep -x /usr/lib/limusic-native/limusic-native >/dev/null \
+    || { echo "the .rpm holds no /usr/lib/limusic-native/limusic-native" >&2; exit 1; }
+  rpm -qRp "$OUT/limusic-native-x86_64.rpm" | grep -x "${mpv_soname}()(64bit)" >/dev/null \
+    || { echo "the .rpm does not require $mpv_soname" >&2; exit 1; }
+  ls -l "$OUT"/limusic-native-x86_64.{deb,rpm}
+else
+  ls -l "$OUT"/limusic-native-x86_64.deb
+fi

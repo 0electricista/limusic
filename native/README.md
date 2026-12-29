@@ -112,7 +112,7 @@ Arch and derivatives:
 sudo pacman -S --needed rustup base-devel mpv webkit2gtk-4.1 libxkbcommon wayland fontconfig freetype2 openssl
 ```
 
-Ubuntu 24.04, Debian 13 and derivatives:
+Ubuntu 22.04+, Debian 12+ and derivatives:
 
 ```bash
 sudo apt install build-essential libmpv-dev libwebkit2gtk-4.1-dev libgtk-3-dev libxkbcommon-dev \

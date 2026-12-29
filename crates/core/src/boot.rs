@@ -134,7 +134,7 @@ pub fn build(
             "Limusic could not load libmpv, which it uses to play audio",
             format!(
                 "{e}. On Linux, install your distribution's mpv library \
-                 (Fedora: mpv-libs, Debian/Ubuntu: libmpv2)."
+                 (Fedora: mpv-libs, Debian/Ubuntu: libmpv2 or libmpv1)."
             ),
         )
     })?;
